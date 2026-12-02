@@ -4,6 +4,13 @@ All notable changes to the "vscode-sftp" extension will be documented in this fi
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## 2.2.0
+
+### Changed
+
+* The release packaging uses `@vscode/vsce` 3.9.2 instead of the deprecated `vsce` package.
+* The build is fixed to run on current Node.js versions: the gulp tasks wait for their work to finish, and the localization step accepts the host key messages.
+
 ## 2.1.4
 
 ### Changed

@@ -163,8 +163,8 @@ export class ConfigMap {
             void vscode.window.showErrorMessage(
                 localize(
                     'error.hostKey.changed',
-                    "Host key of {0} has changed (expected {1}, got {2}). Connection refused. "
-                        + "If the server was intentionally reinstalled, remove the configuration and add it again.",
+                    "Host key of {0} has changed (expected {1}, got {2}). Connection refused. \
+If the server was intentionally reinstalled, remove the configuration and add it again.",
                     hostPort,
                     pinned,
                     fingerprint
@@ -178,8 +178,8 @@ export class ConfigMap {
         const choice: string | undefined = await vscode.window.showWarningMessage(
             localize(
                 'info.hostKey.confirm',
-                "The authenticity of host {0} cannot be established. "
-                    + "Its SHA256 key fingerprint is {1}. Trust this host and continue?",
+                "The authenticity of host {0} cannot be established. \
+Its SHA256 key fingerprint is {1}. Trust this host and continue?",
                 hostPort,
                 fingerprint
             ),

@@ -12,13 +12,12 @@ const tsProject = ts.createProject('./tsconfig.json', { typescript });
 // If all VS Code langaues are support you can use nls.coreLanguages
 const languages = [{ id: 'zh-cn', folderName: 'zh-cn' }];
 
-function clean(done) {
-  del(['out/**', 'package.nls.*.json', '*.vsix']);
-  done();
+function clean() {
+  return del(['out/**', 'package.nls.*.json']);
 }
 
-function compile(done) {
-  tsProject.src()
+function compile() {
+  return tsProject.src()
     .pipe(sourcemaps.init())
     .pipe(tsProject()).js
     .pipe(nls.rewriteLocalizeCalls())
@@ -27,24 +26,20 @@ function compile(done) {
     .pipe(nls.bundleLanguageFiles())
     .pipe(sourcemaps.write('../out', { includeContent: false, sourceRoot: '../src' }))
     .pipe(gulp.dest('out'));
-    done();
 }
 
-function addI18n(done) {
-  gulp.src(['package.nls.json'])
+function addI18n() {
+  return gulp.src(['package.nls.json'])
     .pipe(nls.createAdditionalLanguageFiles(languages, 'i18n'))
     .pipe(gulp.dest('.'));
-    done();
 }
 
-function publish(done) {
-  vsce.publish();
-  done();
+function publish() {
+  return vsce.publish();
 }
 
-function package(done) {
-  vsce.createVSIX();
-  done();
+function package() {
+  return vsce.createVSIX();
 }
 
 gulp.task('clean', clean);
