@@ -133,6 +133,10 @@ Sincerenly thanks to these people who have contributed to this extension.
 
 * `gsun4`
 
+## Origin
+
+This extension is a fork of [liximomo/vscode-sftp](https://github.com/liximomo/vscode-sftp) (MIT), originally created by [liximomo](https://github.com/liximomo). Earlier development was done by [suntobright](https://github.com/suntobright), and it is now hosted at [anno73/vscode-sftp](https://github.com/anno73/vscode-sftp).
+
 **Enjoy!**
 
-[1]: https://raw.githubusercontent.com/suntobright/vscode-sftp/master/media/OpenFolder.gif
+[1]: https://raw.githubusercontent.com/anno73/vscode-sftp/master/media/OpenFolder.gif

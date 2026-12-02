@@ -3,10 +3,14 @@
     "displayName": "VS Code SFTP",
     "description": "Edit remote Linux files directly in VS Code.",
     "version": "2.1.2",
-    "publisher": "suntobright",
+    "publisher": "anno73",
     "repository": {
         "type": "git",
-        "url": "https://github.com/suntobright/vscode-sftp"
+        "url": "https://github.com/anno73/vscode-sftp"
+    },
+    "homepage": "https://github.com/anno73/vscode-sftp/blob/master/README.md",
+    "bugs": {
+        "url": "https://github.com/anno73/vscode-sftp/issues"
     },
     "icon": "media/vscode-sftp-icon.png",
     "license": "MIT",
