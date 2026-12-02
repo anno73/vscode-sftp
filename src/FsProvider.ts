@@ -88,7 +88,7 @@ function parseInotifyLine(line: string, authority: string): vscode.FileChangeEve
     };
 }
 
-// Run on the remote host as: bash watch.sh <timestamp> <path> <max depth or empty>
+// Run on the remote host as: bash vscode-sftp-watch.sh <timestamp> <path> <max depth or empty>
 const watchScript: string[] = [
     'set -euo pipefail',
     'timestamp=$(date --rfc-3339=ns)',
@@ -155,7 +155,7 @@ export class FsProvider implements vscode.FileSystemProvider {
                         `${findDirs} | while IFS= read -r -d '' dir; do`,
                         '    find -L "$dir" -maxdepth 1 -fprint "\${dir//\\//\\\\}"',
                         'done || true',
-                        "cat > watch.sh << 'EOF'",
+                        "cat > vscode-sftp-watch.sh << 'EOF'",
                         ...watchScript,
                         'EOF'
                     ].join('\n')
@@ -182,7 +182,7 @@ export class FsProvider implements vscode.FileSystemProvider {
                     conn.client,
                     `set -euo pipefail
                     cd ${utils.shellQuote(tempDir)}
-                    bash watch.sh ${utils.shellQuote(timestamp)} ${utils.shellQuote(uri.path)} ${utils.shellQuote(maxDepth)}`
+                    bash vscode-sftp-watch.sh ${utils.shellQuote(timestamp)} ${utils.shellQuote(uri.path)} ${utils.shellQuote(maxDepth)}`
                 );
 
                 let newTimestamp: string = '';

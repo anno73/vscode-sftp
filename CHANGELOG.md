@@ -4,6 +4,12 @@ All notable changes to the "vscode-sftp" extension will be documented in this fi
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## 2.1.4
+
+### Changed
+
+* The remote watcher script is renamed from `watch.sh` to `vscode-sftp-watch.sh`.
+
 ## 2.1.3
 
 ### Changed
