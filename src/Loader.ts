@@ -58,15 +58,15 @@ export class Loader {
         const output: string = await utils.exec(
             conn.client,
             `set -euo pipefail
-            output=$(ls -AgHLo --time-style=+%s '${folder}') || true
+            output=$(ls -AgHLo --time-style=+%s ${utils.shellQuote(folder)}) || true
             echo "$output" |
             while read -r type refCount size mtime file
             do
                 if [ $type != total ]
                 then
-                    if [ -L "${folder}/$file" ]
+                    if [ -L ${utils.shellQuote(folder + '/')}"$file" ]
                     then
-                        echo $type '->' $file '->' $(readlink "${folder}/$file")
+                        echo $type '->' $file '->' $(readlink ${utils.shellQuote(folder + '/')}"$file")
                     else
                         echo $type '->' $file
                     fi
@@ -295,8 +295,9 @@ export class Loader {
                         const output: string = await utils.exec(
                             conn.client,
                             `set -euo pipefail
-                            stat -L --printf='%A ' '${srcUri.path}'
-                            find -H '${srcUri.path}' -type f -printf '%s\n' | awk '{ sum += $1 } END { print sum }'`
+                            stat -L --printf='%A ' ${utils.shellQuote(srcUri.path)}
+                            find -H ${utils.shellQuote(srcUri.path)} -type f -printf '%s\n' |
+                                awk '{ sum += $1 } END { print sum }'`
                         );
 
                         const tokens: string[] = output.split(' ');
@@ -349,7 +350,7 @@ export class Loader {
                     async (conn: Conn): Promise<DstInfo | undefined>  => {
                         const output: string = await utils.exec(
                             conn.client,
-                            `if [ -e '${dstPath}' ]
+                            `if [ -e ${utils.shellQuote(dstPath)} ]
                             then
                                 echo exists
                             fi`
@@ -367,8 +368,7 @@ export class Loader {
                                 localize('action.overwrite', "Overwrite")
                             );
                             if (choice === localize('action.overwrite', "Overwrite")) {
-                                await utils.exec(conn.client, `rm -fr '${dstPath}'`);
-                            } else {
+                                await utils.exec(conn.client, `rm -fr ${utils.shellQuote(dstPath)}`);
                                 return undefined;
                             }
                         }
@@ -389,9 +389,7 @@ export class Loader {
                         }
 
                         if (token.isCancellationRequested) {
-                            await utils.exec(conn.client, `rm -fr '${dstPath}'`);
-
-                            return undefined;
+                            await utils.exec(conn.client, `rm -fr ${utils.shellQuote(dstPath)}`);
                         } else {
                             return { uri: dstFolderUri.with({ path: dstPath }), type };
                         }

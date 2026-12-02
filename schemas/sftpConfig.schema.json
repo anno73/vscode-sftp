@@ -27,10 +27,67 @@
         "privateKeyFile": {
             "description": "Private key file path",
             "type": "string"
+        },
+        "agent": {
+            "description": "SSH agent for authentication, e.g. \"pageant\" on Windows",
+            "type": "string"
+        },
+        "serverAliveInterval": {
+            "description": "Seconds between keepalive probes on an idle SSH connection; 0 disables (default 0). Same as OpenSSH ServerAliveInterval.",
+            "type": "number",
+            "minimum": 0,
+            "default": 0
+        },
+        "serverAliveCountMax": {
+            "description": "Unanswered keepalive probes before the connection is treated as dead (default 3). Same as OpenSSH ServerAliveCountMax.",
+            "type": "number",
+            "minimum": 0,
+            "default": 3
+        },
+        "tcpKeepAlive": {
+            "description": "Enable TCP keepalive on the socket (default true). Same as OpenSSH TCPKeepAlive.",
+            "type": "boolean",
+            "default": true
+        },
+        "watch": {
+            "description": "Remote file watching. Off, poll or inotify, plus poll timing, concurrency and gitignore-style include/exclude patterns.",
+            "type": "object",
+            "properties": {
+                "enable": {
+                    "description": "Set to false to turn remote watching off (default true).",
+                    "type": "boolean",
+                    "default": true
+                },
+                "mechanism": {
+                    "description": "poll runs a remote script; inotify uses inotifywait on the remote host (requires inotify-tools) and falls back to poll if it is missing (default poll).",
+                    "type": "string",
+                    "enum": ["off", "poll", "inotify"],
+                    "default": "poll"
+                },
+                "pollInterval": {
+                    "description": "Minimum milliseconds between poll runs, at least 100 (default 500). The delay grows while the folder is idle.",
+                    "type": "number",
+                    "minimum": 100,
+                    "default": 500
+                },
+                "concurrency": {
+                    "description": "Maximum simultaneous poll runs per host, 1 to 4 (default 2).",
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 4,
+                    "default": 2
+                },
+                "patterns": {
+                    "description": "Ordered gitignore-style patterns relative to the watched folder. A leading ! re-includes a path; the last matching pattern wins.",
+                    "type": "array",
+                    "items": { "type": "string" }
+                }
+            }
         }
     },
     "anyOf": [
         { "required": ["host", "username", "password"] },
-        { "required": ["host", "username", "privateKeyFile"] }
+        { "required": ["host", "username", "privateKeyFile"] },
+        { "required": ["host", "username", "agent"] }
     ]
 }

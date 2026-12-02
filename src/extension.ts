@@ -18,12 +18,14 @@ import { ConfigMap } from './ConfigMap';
 import { ConnPool } from './ConnPool';
 import * as consts from './constants';
 import { FsProvider } from './FsProvider';
+import { SshConfigStore } from './SshConfig';
 
 export function activate(context: vscode.ExtensionContext): void {
 
-    const configMap: ConfigMap = new ConfigMap(context.globalState);
+    const configMap: ConfigMap = new ConfigMap(context.globalState, context.secrets);
+    const sshConfig: SshConfigStore = new SshConfigStore(context.globalState);
 
-    const connPool: ConnPool = new ConnPool(configMap);
+    const connPool: ConnPool = new ConnPool(configMap, sshConfig);
     context.subscriptions.push(connPool);
 
     const fsProvider: FsProvider = new FsProvider(connPool);
@@ -34,7 +36,7 @@ export function activate(context: vscode.ExtensionContext): void {
     );
     context.subscriptions.push(registeredFsProvider);
 
-    const commands: Commands = new Commands(configMap, connPool);
+    const commands: Commands = new Commands(configMap, connPool, sshConfig);
     let command: vscode.Disposable;
 
     command = vscode.commands.registerCommand(
@@ -80,6 +82,15 @@ export function activate(context: vscode.ExtensionContext): void {
     context.subscriptions.push(command);
 
     command = vscode.commands.registerCommand('sftp.removeConfig', async () => commands.removeConfig());
+    context.subscriptions.push(command);
+
+    command = vscode.commands.registerCommand('sftp.addSshConfigFile', async () => commands.addSshConfigFile());
+    context.subscriptions.push(command);
+
+    command = vscode.commands.registerCommand(
+        'sftp.removeSshConfigFile',
+        async () => commands.removeSshConfigFile()
+    );
     context.subscriptions.push(command);
 
     command = vscode.commands.registerCommand('sftp.help', async () => commands.showHelpDocument(context));

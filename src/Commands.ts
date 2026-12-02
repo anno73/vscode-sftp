@@ -4,6 +4,7 @@ import * as Ajv from 'ajv';
 import * as bytes from 'bytes';
 import * as fs from 'fs-extra';
 import { isEmpty, isNil } from 'lodash';
+import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import * as nls from 'vscode-nls';
@@ -15,6 +16,7 @@ import { Config, ConfigMap } from './ConfigMap';
 import { Conn, ConnPool } from './ConnPool';
 import * as consts from './constants';
 import { DstInfo, Loader } from './Loader';
+import { SshConfigStore, SshHost } from './SshConfig';
 import * as utils from './utils';
 
 interface FileInfo {
@@ -48,6 +50,7 @@ function getFileIcon(type: vscode.FileType): string {
 export class Commands {
     private readonly _configMap: ConfigMap;
     private readonly _connPool: ConnPool;
+    private readonly _sshConfig: SshConfigStore;
     private readonly _loader: Loader;
 
     private async _promptUserAddConfig(): Promise<string | undefined> {
@@ -59,7 +62,9 @@ export class Commands {
             host: localize('desc.config.host', "hostname_or_IP"),
             port: consts.defaultPort,
             username: localize('desc.config.username', "username"),
-            password: localize('desc.config.password', "password")
+            ...(process.platform === 'win32'
+                ? { agent: 'pageant' }
+                : { password: localize('desc.config.password', "password") })
         };
         const tempFile: string = path.join(consts.localTempFolder, consts.configFileName);
         await fs.ensureFile(tempFile);
@@ -132,7 +137,7 @@ export class Commands {
 
                         let conn: Conn;
                         try {
-                            conn = await utils.getConn(config);
+                            conn = await utils.getConn(config, this._configMap);
                         } catch (e) {
                             void vscode.window.showErrorMessage(
                                 localize('info.config.connectFailed', "Connecting failed, {0}", e.toString())
@@ -153,6 +158,9 @@ export class Commands {
 
                         this._connPool.pushConn(authority, conn);
                         await this._configMap.set(authority, config);
+                        // The temp file may contain a password or passphrase;
+                        // remove it once it has been saved to SecretStorage.
+                        await fs.remove(tempFile);
                     }
 
                     disposable.dispose();
@@ -168,13 +176,13 @@ export class Commands {
         const output: string = await utils.exec(
             conn.client,
             `set -euo pipefail
-            output=$(ls -AgHLo --time-style=+%s --group-directories-first '${folder}') || true
+            output=$(ls -AgHLo --time-style=+%s --group-directories-first ${utils.shellQuote(folder)}) || true
             echo "$output" |
             while read -r type refCount size mtime file
             do
                 if [ $type != total ]
                 then
-                    if [ -L “${folder}/$file” ]
+                    if [ -L ${utils.shellQuote(folder + '/')}"$file" ]
                     then
                         echo $type/$size/$mtime/$file/symbolicLink
                     else
@@ -297,11 +305,27 @@ export class Commands {
     private async _promptUserInputUri(
         option: { canBeFolder?: boolean; canBeFile?: boolean }
     ): Promise<vscode.Uri | undefined> {
-        let authority: string | undefined = await vscode.window.showQuickPick([
-            localize('option.addConfig', "Add New SFTP Configuration"),
-            ...this._configMap.getAuthorities()
+        const addConfigLabel: string = localize('option.addConfig', "Add New SFTP Configuration");
+        const jsonAuthorities: string[] = this._configMap.getAuthorities();
+        const jsonSource: string = localize('source.json', "SFTP JSON profile");
+        const jsonItems: vscode.QuickPickItem[] = jsonAuthorities.map((authority: string) => ({
+            label: authority,
+            description: jsonSource
+        }));
+        const sshItems: vscode.QuickPickItem[] = (await this._sshConfig.listHosts())
+            .filter((host: SshHost) => jsonAuthorities.indexOf(host.alias) < 0)
+            .map((host: SshHost) => ({
+                label: host.alias,
+                description: localize('source.ssh', "SSH config: {0}", host.source)
+            }));
+
+        const picked: vscode.QuickPickItem | undefined = await vscode.window.showQuickPick<vscode.QuickPickItem>([
+            { label: addConfigLabel },
+            ...jsonItems,
+            ...sshItems
         ]);
-        if (authority === localize('option.addConfig', "Add New SFTP Configuration")) {
+        let authority: string | undefined = isNil(picked) ? undefined : picked.label;
+        if (authority === addConfigLabel) {
             authority = await this._promptUserAddConfig();
         }
         if (isNil(authority)) {
@@ -344,14 +368,50 @@ export class Commands {
 
             return value;
         } catch (e) {
-            void vscode.window.showErrorMessage(e.stack);
+            void vscode.window.showErrorMessage(e.message);
         }
     }
 
-    public constructor(configMap: ConfigMap, connPool: ConnPool) {
+    public constructor(configMap: ConfigMap, connPool: ConnPool, sshConfig: SshConfigStore) {
         this._configMap = configMap;
         this._connPool = connPool;
+        this._sshConfig = sshConfig;
         this._loader = new Loader(connPool);
+    }
+
+    public async addSshConfigFile(): Promise<void> {
+        await this._withErrorHandled(async () => {
+            const uris: vscode.Uri[] | undefined = await vscode.window.showOpenDialog({
+                canSelectMany: false,
+                canSelectFiles: true,
+                canSelectFolders: false,
+                defaultUri: vscode.Uri.file(path.join(os.homedir(), '.ssh')),
+                openLabel: localize('option.selectSshConfig', "Select SSH Config File")
+            });
+            if (!isNil(uris) && uris.length > 0) {
+                await this._sshConfig.addFile(uris[0].fsPath);
+            }
+        });
+    }
+
+    public async removeSshConfigFile(): Promise<void> {
+        await this._withErrorHandled(async () => {
+            const files: string[] = this._sshConfig.getAddedFiles();
+            if (files.length === 0) {
+                void vscode.window.showInformationMessage(
+                    localize('info.noSshConfigFile', "No SSH config files added")
+                );
+
+                return;
+            }
+
+            const picked: vscode.QuickPickItem | undefined = await vscode.window.showQuickPick<vscode.QuickPickItem>(
+                files.map((file: string) => ({ label: file }))
+            );
+            if (!isNil(picked)) {
+                await this._sshConfig.removeFile(picked.label);
+            }
+        });
     }
 
     public async openFolder(uri: vscode.Uri | undefined): Promise<void> {

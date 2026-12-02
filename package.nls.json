@@ -7,5 +7,7 @@
     "sftp.uploadFolder.title": "Upload Folder",
     "sftp.uploadFile.title": "Upload File",
     "sftp.removeConfig.title": "Remove Configuration",
+    "sftp.addSshConfigFile.title": "Add SSH Config File",
+    "sftp.removeSshConfigFile.title": "Remove SSH Config File",
     "sftp.help.title": "Help"
 }
