@@ -679,8 +679,7 @@ export class FsProvider implements vscode.FileSystemProvider {
                         let openFlags: string = 'w';
                         if (!options.create) {
                             openFlags = 'r+';
-                        }
-                        if (!options.overwrite) {
+                        } else if (!options.overwrite) {
                             openFlags = 'wx';
                         }
                         const remote: Writable = conn.sftp.createWriteStream(uri.path, { flags: openFlags });

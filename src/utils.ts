@@ -3,6 +3,7 @@
 import { isNil } from 'lodash';
 import * as net from 'net';
 import * as pEvent from 'p-event';
+import * as path from 'path';
 import * as ssh from 'ssh2';
 import { Readable, Transform, Writable } from 'stream';
 import * as vscode from 'vscode';
@@ -29,6 +30,19 @@ export function getFileType(fileTypeDesc: string): vscode.FileType {
         default:
             return vscode.FileType.Unknown;
     }
+}
+
+// Remote names are joined into local paths, so reject anything that could leave the target folder.
+export function isSafeFileName(name: string): boolean {
+    return name !== '' && name !== '.' && name !== '..' && !/[\/\\\0]/.test(name);
+}
+
+export function isPathInside(root: string, candidate: string): boolean {
+    const relative: string = path.relative(root, candidate);
+
+    return relative === '' || (
+        relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative)
+    );
 }
 
 const windowsOpenSshAgentPipe: string = '\\\\.\\pipe\\openssh-ssh-agent';

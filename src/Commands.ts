@@ -66,9 +66,9 @@ export class Commands {
                 ? { agent: 'pageant' }
                 : { password: localize('desc.config.password', "password") })
         };
-        const tempFile: string = path.join(consts.localTempFolder, consts.configFileName);
-        await fs.ensureFile(tempFile);
-        await fs.writeJson(tempFile, example, { spaces: 4 });
+        const tempDir: string = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-sftp-'));
+        const tempFile: string = path.join(tempDir, consts.configFileName);
+        await fs.writeJson(tempFile, example, { spaces: 4, flag: 'wx', mode: 0o600 });
         await vscode.window.showTextDocument(vscode.Uri.file(tempFile), { preview: false });
 
         let authority: string | undefined;
@@ -93,6 +93,15 @@ export class Commands {
                         localize('action.cancel', "Cancel")
                     );
                     isWaitingForChoice = false;
+                    if (choice !== localize('action.confirm', "Confirm")) {
+                        // Cancelled: discard the temp file, which may hold a password.
+                        await fs.remove(tempDir);
+                        disposable.dispose();
+                        resolve();
+
+                        return;
+                    }
+
                     if (choice === localize('action.confirm', "Confirm")) {
                         let config: Config;
                         try {
@@ -160,7 +169,7 @@ export class Commands {
                         await this._configMap.set(authority, config);
                         // The temp file may contain a password or passphrase;
                         // remove it once it has been saved to SecretStorage.
-                        await fs.remove(tempFile);
+                        await fs.remove(tempDir);
                     }
 
                     disposable.dispose();

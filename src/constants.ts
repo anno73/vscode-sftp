@@ -1,14 +1,12 @@
 'use strict';
 
 import * as crypto from 'crypto';
-import * as os from 'os';
 import * as path from 'path';
 
 export const configMapKey: string = 'configMap';
 export const hostKeysKey: string = 'hostKeys';
 export const sshConfigFilesKey: string = 'sshConfigFiles';
 export const maxConnCount: number = 4;
-export const localTempFolder: string = path.join(os.tmpdir(), 'vscode-sftp');
 export const remoteTempFolder: string = path.posix.join(
     '/tmp',
     'vscode-sftp',

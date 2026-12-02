@@ -98,6 +98,7 @@ export class Loader {
         conn: Conn,
         srcRootFolder: string,
         srcSubFolder: string,
+        dstRootFolder: string,
         dstPath: string,
         speedSummary: SpeedSummary,
         token: vscode.CancellationToken
@@ -111,6 +112,17 @@ export class Loader {
                 return;
             }
 
+            if (!utils.isSafeFileName(subFileInfo.name)) {
+                void vscode.window.showWarningMessage(
+                    localize(
+                        'info.ignore.unsafeFileName',
+                        "Ignore {0}, its name cannot be stored locally.",
+                        path.posix.join(srcFolder, subFileInfo.name)
+                    )
+                );
+                continue;
+            }
+
             const srcSubPath: string = path.posix.join(srcSubFolder, subFileInfo.name);
             const dstSubPath: string = path.join(dstPath, subFileInfo.name);
             switch (subFileInfo.type) {
@@ -118,7 +130,9 @@ export class Loader {
                     await this._downloadFile(conn, srcRootFolder, srcSubPath, dstSubPath, speedSummary, token);
                     break;
                 case vscode.FileType.Directory:
-                    await this._downloadFolder(conn, srcRootFolder, srcSubPath, dstSubPath, speedSummary, token);
+                    await this._downloadFolder(
+                        conn, srcRootFolder, srcSubPath, dstRootFolder, dstSubPath, speedSummary, token
+                    );
                     break;
                 case vscode.FileType.File | vscode.FileType.SymbolicLink:
                 case vscode.FileType.Directory | vscode.FileType.SymbolicLink:
@@ -127,7 +141,18 @@ export class Loader {
                         const targetPath: string = path.posix.isAbsolute(subFileInfo.target)
                             ? path.posix.resolve(srcFolder, subFileInfo.target)
                             : subFileInfo.target;
-                        await fs.symlink(path.join(...targetPath.split(path.posix.sep)), dstSubPath);
+                        const linkTarget: string = path.join(...targetPath.split(path.posix.sep));
+                        if (utils.isPathInside(dstRootFolder, path.resolve(dstPath, linkTarget))) {
+                            await fs.symlink(linkTarget, dstSubPath);
+                        } else {
+                            void vscode.window.showWarningMessage(
+                                localize(
+                                    'info.ignore.symlinkOutside',
+                                    "Ignore {0}, its target is outside of the download folder.",
+                                    path.posix.join(srcRootFolder, srcSubPath)
+                                )
+                            );
+                        }
                         break;
                     }
                 // tslint:disable-next-line:no-switch-case-fall-through
@@ -270,6 +295,9 @@ export class Loader {
                 token: vscode.CancellationToken
             ): Promise<DstInfo | undefined> => {
                 const basename: string = path.posix.basename(srcUri.path);
+                if (!utils.isSafeFileName(basename)) {
+                    throw new Error(localize('error.invalidFileName', "Invalid file name '{0}'", basename));
+                }
                 const dstPath: string = path.join(dstFolderUri.fsPath, basename);
                 if (await fs.pathExists(dstPath)) {
                     const choice: string | undefined = await vscode.window.showWarningMessage(
@@ -307,7 +335,7 @@ export class Loader {
                         const speedSummary: SpeedSummary = new SpeedSummary(size, progress);
 
                         if (type === vscode.FileType.Directory) {
-                            await this._downloadFolder(conn, srcUri.path, '', dstPath, speedSummary, token);
+                            await this._downloadFolder(conn, srcUri.path, '', dstPath, dstPath, speedSummary, token);
                         } else if (type === vscode.FileType.File) {
                             await this._downloadFile(conn, srcUri.path, '', dstPath, speedSummary, token);
                         } else {
