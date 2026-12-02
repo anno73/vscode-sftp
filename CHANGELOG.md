@@ -4,6 +4,18 @@ All notable changes to the "vscode-sftp" extension will be documented in this fi
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## Unreleased
+
+### Changed
+
+* Downloaded files keep the permission bits of the remote file.
+
+### Fixed
+
+* Remote file names that cannot be stored locally (for example names containing `\` or `..`) are skipped with a warning instead of being written outside the download folder.
+* Symbolic links are only created on non-Windows hosts when their target stays inside the download folder.
+* The temporary file used by the add-config command is written to a private directory with owner-only permissions and removed after use.
+
 ## 2.1.2
 
 ### Added

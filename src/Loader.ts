@@ -39,10 +39,9 @@ export class Loader {
     ): Promise<void> {
         speedSummary.setCurFile(srcSubFileOrEmpty);
 
+        const srcPath: string = path.posix.join(srcRootFolderOrSrcFile, srcSubFileOrEmpty);
         const transform: Transform = new Transform(speedSummary);
-        const srcStream: Readable = conn.sftp.createReadStream(
-            path.posix.join(srcRootFolderOrSrcFile, srcSubFileOrEmpty)
-        );
+        const srcStream: Readable = conn.sftp.createReadStream(srcPath);
         const dstStream: fs.WriteStream = fs.createWriteStream(dstPath);
 
         const notifyStream: () => void = (): void => {
@@ -52,6 +51,19 @@ export class Loader {
         conn.client.once('close', notifyStream);
         await utils.transmit(srcStream, transform, dstStream, token);
         conn.client.removeListener('close', notifyStream);
+
+        const srcMode: number = await new Promise<number>(
+            (resolve: (mode: number) => void, reject: (err: Error) => void): void => {
+                conn.sftp.stat(srcPath, (err: Error | undefined, stats: { mode: number }): void => {
+                    if (err !== undefined) {
+                        reject(err);
+                    } else {
+                        resolve(stats.mode);
+                    }
+                });
+            }
+        );
+        await fs.chmod(dstPath, srcMode & 0o7777);
     }
 
     private async _getDownloadSubFiles(conn: Conn, folder: string): Promise<FileInfo[]> {
